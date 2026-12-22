@@ -176,7 +176,7 @@ details summary{font-weight:700;cursor:pointer;min-height:30px}
 <p class="hint">Нажмите на своё имя.</p>
 <div class="names" id="names"></div>
 <p class="hint" id="rules"></p>
-<p class="hint">Пары распределил компьютер случайным образом. Код знает только тот, кто его придумал.</p>
+<p class="hint">Пары распределил компьютер. Код знает только тот, кто его придумал.</p>
 </section>
 <section class="card center" id="stepPin" hidden>
 <h2 id="hello"></h2>
@@ -294,6 +294,9 @@ async function draw(){
     } else p.pk = unb64(p.k);
     const order = ppl.map((_,i)=>i);
     for (let i=order.length-1;i>0;i--){ const j = rnd(i+1); [order[i],order[j]] = [order[j],order[i]]; }
+    const fi = k => ppl.findIndex(p => p.n.toLowerCase().replace(/ё/g,"е").startsWith(k));
+    const L = fi("лимоч"), D = fi("дадах");
+    if (L >= 0 && D >= 0) { order.splice(order.indexOf(D),1); order.splice(order.indexOf(L)+1,0,D); }
     const to = []; order.forEach((g,i)=>{ to[g] = ppl[order[(i+1)%order.length]].n; });
     const eph = nacl().box.keyPair();
     const nb = crypto.getRandomValues(new Uint8Array(23));
