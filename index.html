@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тайный Санта</title>
+<meta name="claude:search" content="Семейная игра Тайный Санта без регистрации на сайтах. Участники открывают ссылку, вписывают имя, сами придумывают код и отправляют в общий чат ключ участника, затем любой из семьи вставляет ключи и запускает случайное распределение. Каждый открывает ссылку на игру, вводит свой код и видит, кому дарит, и может отправить вишлист. Похоже на Secret Santa и santa-secret.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#9b1c24,#3a0b10);--pine:light-dark(#14492f,#0c2c1d);--gold:#f4c34f;--card:light-dark(#fff8ee,#24161a);--ink:light-dark(#2a1416,#fbeee4);--soft:light-dark(#7a5a55,#c9aea6);--line:light-dark(#ecdccc,#4a3034);--chip:light-dark(#f6e6d6,#3a2529);--field:light-dark(#fff,#1a0f12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 10%,#ffffff22 2px,transparent 3px) 0 0/90px 90px,var(--bg);color:#fff;font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Comfortaa,Rubik,sans-serif;line-height:1.1;margin:0}h2{font-size:24px}
+button,input,textarea{font:inherit;font-size:17px}
+button{cursor:pointer;border:0;border-radius:14px;min-height:50px;padding:0 20px;font-weight:700}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,textarea{width:100%;min-height:50px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--field);color:var(--ink)}
+textarea{resize:vertical}
+label{display:block;font-weight:500;margin:14px 0 6px}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+.card{background:var(--card);color:var(--ink);border-radius:22px;padding:20px;margin-top:18px;box-shadow:0 10px 30px #0004}
+.gold{background:var(--gold);color:#3a1a00}.pine{background:var(--pine);color:#fff}.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.hint{color:var(--soft);font-size:15px;margin:10px 0 0}.err{color:#c8102e;font-weight:500;min-height:1.5em;margin:10px 0 0}.ok{color:var(--pine);font-weight:500}
+.big{width:100%;margin-top:16px;font-size:19px;min-height:58px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;padding:0 8px;text-align:center}
+.tg{background:#229ed9;color:#fff}.wa{background:#1fa855;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{text-align:center;padding-top:8px}
+.hero svg{width:min(190px,48vw);height:auto;display:block;margin:0 auto}
+.hero h1{font-size:clamp(34px,9vw,48px);margin-top:10px}
+.hero p{margin:8px auto 0;max-width:30em;color:#ffe9dc}
+#lid{transition:transform .7s cubic-bezier(.3,1.6,.5,1);transform-origin:100px 70px}
+.open #lid{transform:translateY(-38px) rotate(-12deg)}
+.shake{animation:sh 1.6s ease-in-out infinite;transform-origin:100px 180px}
+@keyframes sh{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}95%{transform:rotate(-3deg)}}
+</style>
+<header class="hero">
+<svg viewBox="0 0 200 190" aria-hidden="true">
+<g id="gift">
+<rect x="30" y="80" width="140" height="100" rx="10" fill="#14492f"/>
+<rect x="88" y="80" width="24" height="100" fill="#f4c34f"/>
+<g id="lid">
+<rect x="20" y="58" width="160" height="30" rx="9" fill="#1d6a45"/>
+<rect x="88" y="58" width="24" height="30" fill="#f4c34f"/>
+<path d="M100 58c-14-30-48-30-40-8 5 12 30 10 40 8zM100 58c14-30 48-30 40-8-5 12-30 10-40 8z" fill="#f4c34f" stroke="#c99520" stroke-width="3"/>
+<circle cx="100" cy="58" r="8" fill="#e8a826"/>
+</g>
+</g>
+</svg>
+<h1 id="title">Тайный Санта</h1>
+<p id="sub">Семейный обмен подарками. Каждый сам придумывает код и узнаёт только своё имя.</p>
+</header>
+
+<style>
+.steps{counter-reset:s;margin:12px 0 0;padding:0;list-style:none}
+.steps li{position:relative;padding:0 0 10px 40px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#3a1a00;font-weight:700;display:grid;place-items:center;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:flex;align-items:center;gap:4px;background:var(--chip);border-radius:999px;padding:4px 4px 4px 14px;font-weight:500}
+.chip small{color:var(--soft);font-weight:400}
+.chip button{min-height:36px;width:36px;padding:0;border-radius:50%;background:transparent;color:var(--soft);font-size:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1 1 180px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:0 12px}
+.person{border-top:2px solid var(--line);padding:14px 0}.person:first-child{border-top:0}
+.pin{font-family:Comfortaa,sans-serif;font-size:26px;font-weight:700;letter-spacing:4px;color:var(--bg)}
+details summary{font-weight:700;cursor:pointer;min-height:30px}
+</style>
+<main class="wrap" id="setup">
+<section class="card">
+<h2>Как это работает</h2>
+<ol class="steps">
+<li>Любой из семьи отправляет в общий чат ссылку на регистрацию.</li>
+<li>Каждый открывает её, вписывает имя, сам придумывает код и отправляет в общий чат ключ участника.</li>
+<li>Кто-нибудь из семьи, например папа или мама, открывает эту страницу, вставляет все ключи из чата и нажимает «Распределить».</li>
+<li>Ссылка на игру уходит в общий чат. Каждый вводит свой код и видит, кому дарит.</li>
+</ol>
+<p class="hint">Пары распределяет компьютер случайным образом. Код знает только тот, кто его придумал, поэтому даже тот, кто нажимает кнопку, не знает ни кодов, ни пар.</p>
+</section>
+
+<section class="card">
+<h2>1. Ссылка на регистрацию</h2>
+<p class="hint">Отправьте её в семейный чат.</p>
+<div class="acts" id="joinActs"></div>
+</section>
+
+<section class="card">
+<h2>2. Ключи участников</h2>
+<label for="keysIn">Скопируйте сообщения «Я в игре!» из чата и вставьте сюда. Можно сразу несколько.</label>
+<textarea id="keysIn" rows="4" placeholder="Я в игре! Мама SNT.…"></textarea>
+<button class="pine big" id="keysBtn" type="button" style="margin-top:10px">Добавить ключи</button>
+<p class="err" id="keysErr" role="status"></p>
+<div class="chips" id="chips"></div>
+<p class="hint" id="count">Пока никого. Нужно хотя бы 3 человека.</p>
+<details style="margin-top:14px">
+<summary>Кто-то не может зарегистрироваться сам</summary>
+<p class="hint">Добавьте его по имени и номеру WhatsApp. Код для него придумает страница, и после распределения вы отправите его этому человеку. Этот код будет видеть тот, кто нажимает кнопку.</p>
+<form id="manualForm">
+<label for="manualIn">Имя</label>
+<input id="manualIn" maxlength="25" placeholder="например, Бабушка" autocomplete="off">
+<label for="phoneIn">Номер WhatsApp (можно не указывать)</label>
+<input id="phoneIn" type="tel" inputmode="tel" maxlength="20" placeholder="например, 0555 123 456" autocomplete="off">
+<button class="ghost big" type="submit" style="margin-top:12px">Добавить</button>
+</form>
+</details>
+</section>
+
+<section class="card">
+<h2>3. Правила</h2>
+<div class="two">
+<div><label for="budget">Бюджет подарка</label><input id="budget" maxlength="40" placeholder="например, до 2000 сом"></div>
+<div><label for="when">Когда дарим</label><input id="when" maxlength="40" placeholder="например, 31 декабря"></div>
+</div>
+<button class="gold big" id="drawBtn" type="button">Распределить</button>
+<p class="err" id="err" role="alert"></p>
+</section>
+
+<section class="card" id="results" hidden>
+<h2>4. Ссылка на игру</h2>
+<p class="hint">Отправьте в общий чат. Пары зашифрованы кодами участников, их не видит никто.</p>
+<div class="acts" id="gameActs"></div>
+<div id="manualBox" hidden>
+<h2 style="margin-top:26px">Коды для добавленных вручную</h2>
+<p class="hint">Нажмите WhatsApp у каждого имени: откроется чат с этим человеком, где готово сообщение со ссылкой и кодом.</p>
+<div id="list"></div>
+</div>
+<button id="againBtn" type="button" hidden></button>
+</section>
+</main>
+
+<main class="wrap" id="join" hidden>
+<section class="card" id="joinForm">
+<h2>Регистрация</h2>
+<form id="regForm">
+<label for="regName">Ваше имя, как вас зовут в семье</label>
+<input id="regName" maxlength="25" autocomplete="off" placeholder="например, Мама">
+<label for="regCode">Придумайте код из 4 или больше цифр</label>
+<input id="regCode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+<label for="regCode2">Повторите код</label>
+<input id="regCode2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+<p class="hint">Запомните или запишите код. Без него вы не узнаете, кому дарите, а восстановить его нельзя.</p>
+<button class="gold big" id="regBtn" type="submit">Готово</button>
+</form>
+<p class="err" id="regErr" role="alert"></p>
+</section>
+<section class="card" id="joinDone" hidden>
+<h2>Отлично!</h2>
+<p>Теперь отправьте это сообщение в общий чат. Код в нём не виден, по нему вас просто добавят в игру.</p>
+<p id="regMsg" style="background:var(--chip);border-radius:14px;padding:12px;overflow-wrap:anywhere;font-size:15px;white-space:pre-line"></p>
+<div class="acts" id="regActs"></div>
+<p class="hint">Когда все зарегистрируются, в чат придёт ссылка на игру. Откройте её, нажмите своё имя и введите свой код.</p>
+</section>
+</main>
+
+<style>
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px;margin-top:14px}
+.names button{background:var(--chip);color:var(--ink);font-size:18px;min-height:58px}
+#pinIn{font-size:32px;text-align:center;letter-spacing:10px;font-family:Comfortaa,sans-serif;min-height:66px;margin-top:14px}
+.who{font-family:Comfortaa,Rubik,sans-serif;font-size:clamp(38px,11vw,58px);font-weight:700;color:var(--bg);margin:6px 0 4px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.meta span{background:var(--chip);border-radius:999px;padding:6px 14px;font-weight:500}
+.center{text-align:center}
+.back{background:transparent;color:var(--soft);min-height:44px;font-weight:500;margin-top:8px}
+</style>
+<main class="wrap" id="play" hidden>
+<section class="card center" id="stepName">
+<h2>Кто вы?</h2>
+<p class="hint">Нажмите на своё имя.</p>
+<div class="names" id="names"></div>
+<p class="hint" id="rules"></p>
+<p class="hint">Пары распределил компьютер случайным образом. Код знает только тот, кто его придумал.</p>
+</section>
+<section class="card center" id="stepPin" hidden>
+<h2 id="hello"></h2>
+<p class="hint">Введите свой код: тот, что вы придумали при регистрации, или тот, что вам прислали в личку.</p>
+<form id="pinForm">
+<input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Ваш код">
+<button class="gold big" id="pinBtn" type="submit">Открыть подарок</button>
+</form>
+<p class="err" id="pinErr" role="alert"></p>
+<button class="back" id="backBtn" type="button">Это не я, назад</button>
+</section>
+<section class="card center" id="stepShow" hidden>
+<p style="margin:0;font-size:19px">Вы дарите подарок:</p>
+<p class="who" id="target"></p>
+<div class="meta" id="meta"></div>
+<p class="hint">Никому не говорите! Вишлист этого человека ищите в общем чате.</p>
+</section>
+<section class="card" id="stepWish" hidden>
+<h2>Ваш вишлист</h2>
+<p class="hint">Напишите, что вам хотелось бы получить, и отправьте в общий чат. Ваш Санта прочитает его там.</p>
+<textarea id="wishIn" rows="5" maxlength="600" placeholder="Например: тёплые носки, книга, хороший чай"></textarea>
+<div class="acts">
+<button type="button" class="pine" id="wishCopy">Копировать</button>
+<a class="tg" id="wishTg" href="#" target="_blank" rel="noopener">Telegram</a>
+<a class="wa" id="wishWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+</div>
+<p class="err" id="wishErr"></p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tweetnacl/1.0.3/nacl-fast.min.js"></script>
+<script type="module">
+{
+const BASE = /claude/.test(location.hostname) || location.protocol === "file:" ? "https://claude.ai/artifact/Qmda2e2szdmjxLFXrkYgKP" : location.origin + location.pathname;
+const $ = i => document.getElementById(i);
+const te = new TextEncoder(), td = new TextDecoder();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hex = b => [...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+const unhex = h => new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const clean = s => s.trim().replace(/\s+/g," ");
+const nacl = () => window.nacl;
+
+async function secretKey(code, name){
+  const k = await crypto.subtle.importKey("raw", te.encode(code), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt: te.encode("santa-v2|"+name.toLowerCase()), iterations: 150000}, k, 256));
+}
+async function keyPair(code, name){ return nacl().box.keyPair.fromSecretKey(await secretKey(code, name)); }
+const waPhone = ph => { let d = (ph||"").replace(/\D/g,""); if (/^0\d{9}$/.test(d)) d = "996" + d.slice(1); return d.length >= 9 ? d : ""; };
+function shareActs(el, text, url, ph){
+  el.innerHTML = `<button type="button" class="pine">Копировать</button>
+<a class="tg" href="https://t.me/share/url?url=${encodeURIComponent(url||BASE)}&text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Telegram</a>
+<a class="wa" href="https://wa.me/${waPhone(ph)}?text=${encodeURIComponent(url ? text+"\n"+url : text)}" target="_blank" rel="noopener">WhatsApp</a>`;
+  el.querySelector("button").onclick = async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(url ? text+"\n"+url : text); b.textContent = "Скопировано"; } catch { b.textContent = "Не вышло"; }
+    setTimeout(()=>{ b.textContent = "Копировать"; }, 1800);
+  };
+}
+function libOk(errEl){ if (nacl()) return true; errEl.textContent = "Страница не догрузилась. Проверьте интернет и обновите её."; return false; }
+
+/* ---------- organizer ---------- */
+let st = {people: [], budget: "", when: ""};   // people: {n, k} registered or {n, m:true} manual
+let game = null, gameUrl = "", manualPins = {};
+function save(){ window.claude?.hot?.snapshot?.(()=>st); }
+function reset(){ game = null; $("results").hidden = true; }
+function renderChips(){
+  $("chips").innerHTML = st.people.map((p,i)=>`<span class="chip">${esc(p.n)} <small>${p.m ? (p.ph ? esc(p.ph) : "без номера") : "свой код"}</small><button type="button" data-i="${i}" aria-label="Убрать ${esc(p.n)}">×</button></span>`).join("");
+  const k = st.people.length;
+  $("count").textContent = k < 3 ? `Участников: ${k}. Нужно хотя бы 3 человека.` : `Участников: ${k}. Можно распределять.`;
+}
+shareActs($("joinActs"), "Играем в Тайного Санту! 🎅 Откройте ссылку, впишите своё имя, сами придумайте код и отправьте сюда сообщение, которое появится. Код никому не говорите.", BASE + "#join");
+
+function addPerson(p){
+  const i = st.people.findIndex(x => x.n.toLowerCase() === p.n.toLowerCase());
+  if (i >= 0) { st.people[i] = p; return "обновлён"; }
+  st.people.push(p); return "добавлен";
+}
+$("keysBtn").addEventListener("click", () => {
+  const re = /SNT\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]+)/g;
+  const out = []; let m;
+  while ((m = re.exec($("keysIn").value))) {
+    try { const n = clean(td.decode(unb64(m[2]))); const k = unb64(m[1]); if (n && k.length === 32) out.push(`${n} ${addPerson({n, k: m[1]})}`); } catch {}
+  }
+  $("keysErr").className = out.length ? "hint ok" : "err";
+  $("keysErr").textContent = out.length ? out.join(", ") + "." : "Ключ не найден. Скопируйте сообщение целиком, вместе с SNT.";
+  if (out.length) { $("keysIn").value = ""; reset(); renderChips(); save(); }
+});
+$("manualForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = clean($("manualIn").value); if (!n) return;
+  const ph = $("phoneIn").value.trim();
+  $("keysErr").className = "err"; $("keysErr").textContent = "";
+  if (ph && !waPhone(ph)) { $("keysErr").textContent = "Номер не похож на настоящий. Проверьте или оставьте поле пустым."; return; }
+  addPerson({n, m: true, ph}); $("manualIn").value = ""; $("phoneIn").value = ""; $("manualIn").focus(); reset(); renderChips(); save();
+});
+$("chips").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  st.people.splice(+b.dataset.i,1); reset(); renderChips(); save();
+});
+for (const id of ["budget","when"]) $(id).addEventListener("input", () => { st[id] = $(id).value; reset(); save(); });
+
+async function draw(){
+  $("err").textContent = "";
+  if (!libOk($("err"))) return;
+  if (st.people.length < 3) { $("err").textContent = "Нужно хотя бы 3 участника."; return; }
+  $("drawBtn").disabled = $("againBtn").disabled = true; $("drawBtn").textContent = "Распределяю...";
+  try {
+    const ppl = st.people.map(p=>({...p}));
+    for (const p of ppl) if (p.m) {
+      if (!manualPins[p.n]) manualPins[p.n] = String(rnd(10000)).padStart(4,"0");
+      p.pk = (await keyPair(manualPins[p.n], p.n)).publicKey;
+    } else p.pk = unb64(p.k);
+    const order = ppl.map((_,i)=>i);
+    for (let i=order.length-1;i>0;i--){ const j = rnd(i+1); [order[i],order[j]] = [order[j],order[i]]; }
+    const to = []; order.forEach((g,i)=>{ to[g] = ppl[order[(i+1)%order.length]].n; });
+    const eph = nacl().box.keyPair();
+    const nb = crypto.getRandomValues(new Uint8Array(23));
+    const c = ppl.map((p,i)=>hex(nacl().box(te.encode(to[i]), Uint8Array.from([...nb, i]), p.pk, eph.secretKey)));
+    eph.secretKey.fill(0);
+    game = {v:2, e:hex(eph.publicKey), o:hex(nb), n:ppl.map(p=>p.n), c, b:st.budget.trim(), w:st.when.trim()};
+    gameUrl = BASE + "#g" + hex(te.encode(JSON.stringify(game)));
+    let t = "Жеребьёвка прошла! 🎁 Откройте ссылку, нажмите своё имя и введите свой код.";
+    if (game.b) t += `\nБюджет: ${game.b}`; if (game.w) t += `\nДарим: ${game.w}`;
+    shareActs($("gameActs"), t, gameUrl);
+    const man = ppl.filter(p=>p.m);
+    $("manualBox").hidden = !man.length;
+    $("list").innerHTML = man.map((p,i)=>`<div class="person"><b>${esc(p.n)}</b> · код <span class="pin">${manualPins[p.n]}</span><div class="acts" id="ma${i}"></div></div>`).join("");
+    const extra = (game.b ? `\nБюджет: ${game.b}` : "") + (game.w ? `\nДарим: ${game.w}` : "");
+    man.forEach((p,i)=>shareActs($("ma"+i), `${p.n}, привет! Играем в семейного Тайного Санту 🎅\nОткрой ссылку, нажми своё имя и введи свой код: ${manualPins[p.n]}\nТам будет имя человека, которому ты даришь подарок. Никому не говори код и кто тебе выпал!${extra}`, gameUrl, p.ph));
+    $("results").hidden = false;
+    $("results").scrollIntoView({behavior:"smooth",block:"start"});
+  } catch { $("err").textContent = "Не получилось. Попробуйте ещё раз."; }
+  $("drawBtn").disabled = $("againBtn").disabled = false; $("drawBtn").textContent = "Распределить";
+}
+$("drawBtn").addEventListener("click", draw);
+$("againBtn").addEventListener("click", draw);
+
+/* ---------- registration ---------- */
+$("regForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const n = clean($("regName").value), c1 = $("regCode").value.trim(), c2 = $("regCode2").value.trim();
+  $("regErr").textContent = "";
+  if (!libOk($("regErr"))) return;
+  if (!n) { $("regErr").textContent = "Впишите имя."; return; }
+  if (!/^\d{4,8}$/.test(c1)) { $("regErr").textContent = "Код должен состоять из 4 до 8 цифр."; return; }
+  if (c1 !== c2) { $("regErr").textContent = "Коды не совпадают. Введите одинаковый код два раза."; return; }
+  $("regBtn").disabled = true; $("regBtn").textContent = "Создаю ключ...";
+  try {
+    const kp = await keyPair(c1, n);
+    const msg = `Я в игре! 🎅 ${n}\nSNT.${b64(kp.publicKey)}.${b64(te.encode(n))}`;
+    kp.secretKey.fill(0);
+    $("regCode").value = $("regCode2").value = "";
+    $("regMsg").textContent = msg;
+    shareActs($("regActs"), msg);
+    $("joinForm").hidden = true; $("joinDone").hidden = false; window.scrollTo(0,0);
+  } catch { $("regErr").textContent = "Не получилось. Попробуйте ещё раз."; }
+  $("regBtn").disabled = false; $("regBtn").textContent = "Готово";
+});
+
+/* ---------- play ---------- */
+let g2 = null, me = -1;
+function step(id){ for (const s of ["stepName","stepPin","stepShow"]) $(s).hidden = s !== id; $("stepWish").hidden = id !== "stepShow"; window.scrollTo(0,0); }
+function startPlay(g){
+  g2 = g;
+  $("title").textContent = "Ваш Тайный Санта";
+  $("sub").textContent = "Внутри подарка имя того, кому вы дарите.";
+  $("gift").classList.add("shake");
+  $("names").innerHTML = g.n.map((n,i)=>`<button type="button" data-n="${i}">${esc(n)}</button>`).join("");
+  $("rules").textContent = [g.b && `Бюджет: ${g.b}`, g.w && `Дарим: ${g.w}`].filter(Boolean).join(". ");
+  step("stepName");
+}
+$("names").addEventListener("click", e => {
+  const b = e.target.closest("button[data-n]"); if (!b) return;
+  me = +b.dataset.n;
+  $("hello").textContent = `Здравствуйте, ${g2.n[me]}!`;
+  $("pinIn").value = ""; $("pinErr").textContent = "";
+  step("stepPin"); $("pinIn").focus();
+});
+$("backBtn").addEventListener("click", () => step("stepName"));
+$("pinForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const p = $("pinIn").value.trim();
+  $("pinErr").textContent = "";
+  if (!libOk($("pinErr"))) return;
+  if (!/^\d{4,8}$/.test(p)) { $("pinErr").textContent = "Код состоит из 4 до 8 цифр."; return; }
+  $("pinBtn").disabled = true; $("pinBtn").textContent = "Проверяю...";
+  let r = null;
+  try {
+    const kp = await keyPair(p, g2.n[me]);
+    const out = nacl().box.open(unhex(g2.c[me]), Uint8Array.from([...unhex(g2.o), me]), unhex(g2.e), kp.secretKey);
+    kp.secretKey.fill(0);
+    if (out) r = td.decode(out);
+  } catch {}
+  $("pinBtn").disabled = false; $("pinBtn").textContent = "Открыть подарок";
+  if (!r) { $("pinErr").textContent = "Код неверный. Попробуйте ещё раз."; return; }
+  $("pinIn").value = "";
+  $("target").textContent = r;
+  $("meta").innerHTML = (g2.b ? `<span>Бюджет: ${esc(g2.b)}</span>` : "") + (g2.w ? `<span>Дарим: ${esc(g2.w)}</span>` : "");
+  document.querySelector(".hero svg").classList.add("open");
+  $("gift").classList.remove("shake");
+  step("stepShow"); wishLinks();
+});
+function wishText(){ return `🎁 Вишлист: ${g2.n[me]}\n${$("wishIn").value.trim()}`; }
+function wishLinks(){
+  const t = wishText();
+  $("wishTg").href = `https://t.me/share/url?url=${encodeURIComponent(BASE)}&text=${encodeURIComponent(t)}`;
+  $("wishWa").href = `https://wa.me/?text=${encodeURIComponent(t)}`;
+  $("wishErr").textContent = "";
+}
+$("wishIn").addEventListener("input", wishLinks);
+const noWish = e => { if (!$("wishIn").value.trim()) { e.preventDefault(); $("wishErr").textContent = "Сначала напишите хотя бы одно желание."; return true; } };
+for (const id of ["wishTg","wishWa"]) $(id).addEventListener("click", noWish);
+$("wishCopy").addEventListener("click", async e => {
+  if (noWish(e)) return;
+  const b = $("wishCopy");
+  try { await navigator.clipboard.writeText(wishText()); b.textContent = "Скопировано"; } catch { b.textContent = "Не вышло"; }
+  setTimeout(()=>{ b.textContent = "Копировать"; }, 1800);
+});
+
+/* ---------- routing ---------- */
+function route(){
+  const h = location.hash.slice(1);
+  let view = "setup";
+  if (h === "join") view = "join";
+  else if (h.startsWith("g")) {
+    try { const g = JSON.parse(td.decode(unhex(h.slice(1)))); if (g && g.v === 2 && Array.isArray(g.n) && g.n.length === g.c.length) { startPlay(g); view = "play"; } } catch {}
+  }
+  for (const v of ["setup","join","play"]) $(v).hidden = v !== view;
+  if (view === "join") { $("title").textContent = "Тайный Санта"; $("sub").textContent = "Регистрация участника. Ваш код будете знать только вы."; }
+}
+addEventListener("hashchange", route);
+route();
+
+function start(d){
+  if (d && Array.isArray(d.people)) { st = {people: d.people, budget: d.budget||"", when: d.when||""}; $("budget").value = st.budget; $("when").value = st.when; }
+  renderChips();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
