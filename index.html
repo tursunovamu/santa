@@ -171,6 +171,16 @@ details summary{font-weight:700;cursor:pointer;min-height:30px}
 .back{background:transparent;color:var(--soft);min-height:44px;font-weight:500;margin-top:8px}
 </style>
 <main class="wrap" id="play" hidden>
+<section class="card" id="stepRules">
+<h2>Правила игры</h2>
+<ol class="steps">
+<li>Нажмите своё имя и введите свой код из личного сообщения.</li>
+<li>Вы увидите, кому дарите подарок. Это тайна, никому не говорите.</li>
+<li>Напишите свой вишлист и отправьте его в общий семейный чат. Ваш Санта прочитает его и поймёт, что вам подарить. Вишлист своего человека ищите там же.</li>
+<li id="ruleBudget">Сумма подарка: от 20$ до 200$.</li>
+<li>В день обмена все дарят подарки, а потом угадываем, кто чей Санта.</li>
+</ol>
+</section>
 <section class="card center" id="stepName">
 <h2>Кто вы?</h2>
 <p class="hint">Нажмите на своё имя.</p>
@@ -344,14 +354,15 @@ $("regForm").addEventListener("submit", async e => {
 
 /* ---------- play ---------- */
 let g2 = null, me = -1;
-function step(id){ for (const s of ["stepName","stepPin","stepShow"]) $(s).hidden = s !== id; $("stepWish").hidden = id !== "stepShow"; window.scrollTo(0,0); }
+function step(id){ for (const s of ["stepName","stepPin","stepShow"]) $(s).hidden = s !== id; $("stepRules").hidden = id !== "stepName"; $("stepWish").hidden = id !== "stepShow"; window.scrollTo(0,0); }
 function startPlay(g){
   g2 = g;
   $("title").textContent = "Ваш Тайный Санта";
   $("sub").textContent = "Внутри подарка имя того, кому вы дарите.";
   $("gift").classList.add("shake");
   $("names").innerHTML = g.n.map((n,i)=>`<button type="button" data-n="${i}">${esc(n)}</button>`).join("");
-  $("rules").textContent = [g.b && `Бюджет: ${g.b}`, g.w && `Дарим: ${g.w}`].filter(Boolean).join(". ");
+  $("rules").textContent = g.w ? `Дарим: ${g.w}` : "";
+  $("ruleBudget").textContent = g.b ? `Сумма подарка: ${g.b}.` : "Сумму подарка подскажет организатор.";
   step("stepName");
 }
 $("names").addEventListener("click", e => {
@@ -368,6 +379,9 @@ $("pinForm").addEventListener("submit", async e => {
   $("pinErr").textContent = "";
   if (!libOk($("pinErr"))) return;
   if (!/^\d{4,8}$/.test(p)) { $("pinErr").textContent = "Код состоит из 4 до 8 цифр."; return; }
+  const lk = "santa-lock-" + g2.c[me].slice(0,16);
+  let lock = {n:0,t:0}; try { lock = JSON.parse(localStorage.getItem(lk)) || lock; } catch {}
+  if (lock.t > Date.now()) { $("pinErr").textContent = `Слишком много неверных попыток. Подождите ${Math.ceil((lock.t-Date.now())/60000)} мин.`; return; }
   $("pinBtn").disabled = true; $("pinBtn").textContent = "Проверяю...";
   let r = null;
   try {
@@ -377,7 +391,13 @@ $("pinForm").addEventListener("submit", async e => {
     if (out) r = td.decode(out);
   } catch {}
   $("pinBtn").disabled = false; $("pinBtn").textContent = "Открыть подарок";
-  if (!r) { $("pinErr").textContent = "Код неверный. Попробуйте ещё раз."; return; }
+  if (!r) {
+    lock.n++; if (lock.n >= 5) { lock = {n:0, t: Date.now() + 5*60000}; }
+    try { localStorage.setItem(lk, JSON.stringify(lock)); } catch {}
+    $("pinErr").textContent = lock.t > Date.now() ? "Слишком много неверных попыток. Подождите 5 минут." : `Код неверный. Осталось попыток: ${5 - lock.n}.`;
+    return;
+  }
+  try { localStorage.removeItem(lk); } catch {}
   $("pinIn").value = "";
   $("target").textContent = r;
   $("meta").innerHTML = (g2.b ? `<span>Бюджет: ${esc(g2.b)}</span>` : "") + (g2.w ? `<span>Дарим: ${esc(g2.w)}</span>` : "");
